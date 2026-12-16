@@ -7,14 +7,24 @@ vim.api.nvim_create_user_command("Date", function()
     vim.cmd("normal vU")
 end, { desc = "Insert date to current line" })
 
--- nvim-treesitter: groovy parser from a fork (fix-groovy_doc branch)
-local ts_parsers = require("nvim-treesitter.parsers")
----@diagnostic disable-next-line: missing-fields
-ts_parsers.groovy.install_info = {
-    url = "https://github.com/lucas-str/tree-sitter-groovy",
-    branch = "fix-groovy_doc",
-}
-require("nvim-treesitter").install({ "groovy" })
+-- nvim-treesitter: use the GroovyDoc fix from lucas-str's fork.
+-- Pin the commit so nvim-treesitter can detect whether the installed parser is
+-- out of date. Reapply the custom source whenever nvim-treesitter reloads its
+-- parser list (including during :TSUpdate).
+local groovy_parser_revision = "dd2acf6f5d6a9b7b36f53d586829c51096fe4a01"
+vim.api.nvim_create_autocmd("User", {
+    pattern = "TSUpdate",
+    callback = function()
+        local ts_parsers = require("nvim-treesitter.parsers")
+        ---@diagnostic disable-next-line: missing-fields
+        ts_parsers.groovy.install_info = {
+            url = "https://github.com/lucas-str/tree-sitter-groovy",
+            revision = groovy_parser_revision,
+        }
+    end,
+})
+-- This is a no-op when the pinned parser revision is already installed.
+require("nvim-treesitter").update({ "groovy" })
 vim.api.nvim_create_autocmd("FileType", {
     pattern = { "groovy" },
     callback = function()
